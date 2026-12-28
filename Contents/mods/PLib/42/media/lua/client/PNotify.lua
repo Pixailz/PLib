@@ -33,15 +33,6 @@ PNotify.Types = {
 	},
 }
 
-local texCache = {}
-
-local function getCachedTexture(path)
-	if not texCache[path] then
-		texCache[path] = getTexture(path)
-	end
-	return texCache[path]
-end
-
 local function parseMessage(str)
 	local cfg = PNotify.Config
 	local parts, totalW = {}, 0
@@ -54,7 +45,7 @@ local function parseMessage(str)
 		end
 
 		if #path > 0 then
-			local tex = getCachedTexture(path)
+			local tex = getTexture(path)
 			if tex then
 				parts[#parts + 1] = { tex = tex, w = cfg.iconWidth }
 				totalW = totalW + cfg.iconWidth
@@ -81,17 +72,11 @@ local PNotifyLayer = ISUIElement:derive("PNotifyLayer")
 
 function PNotifyLayer:drawNotification(n, player, fontH, alpha)
 	local cfg = PNotify.Config
+	local x, y = getAnchorPos(player, n.bgW, n.floatY)
 
-	local trimL = n.hasStartIcon and cfg.bgTrimLeft or 0
-	local trimR = n.hasEndIcon and cfg.bgTrimRight or 0
-	local bgW = n.totalW - trimL - trimR + 2
+	self:drawRect(x - 1, y + 1, n.bgW, fontH - 2, alpha * cfg.bgAlpha, 0, 0, 0)
 
-	local x, y = getAnchorPos(player, bgW, n.floatY)
-	local bgA = alpha * cfg.bgAlpha
-
-	self:drawRect(x - 1, y + 1, bgW, fontH - 2, bgA, 0, 0, 0)
-
-	local drawX = x - trimL
+	local drawX = x - n.trimLeft
 
 	for _, part in ipairs(n.parts) do
 		if part.tex then
@@ -136,34 +121,28 @@ end
 Events.OnGameStart.Add(function()
 	local layer = PNotifyLayer:new(0, 0, 0, 0)
 	layer:initialise()
-	layer:setCapture(false)
 	layer:addToUIManager()
+	layer:setAlwaysOnTop(true)
 end)
-
-function PNotify:new()
-	local o = {}
-	setmetatable(o, self)
-	return o
-end
 
 function PNotify:raw(str, r, g, b)
 	if not getPlayer() or not str then return end
 
 	local cfg = PNotify.Config
+	local parts, totalW = parseMessage(str)
+	if #parts == 0 then return end
 
-	for i = 1, #PNotify.active do
-		PNotify.active[i].floatY = PNotify.active[i].floatY - cfg.spacing
+	for _, n in ipairs(PNotify.active) do
+		n.floatY = n.floatY - cfg.spacing
 	end
 
-	local parts, totalW = parseMessage(str)
-	local first = parts[1]
-	local last = parts[#parts]
+	local trimLeft = parts[1].tex and cfg.bgTrimLeft or 0
+	local trimRight = parts[#parts].tex and cfg.bgTrimRight or 0
 
 	PNotify.active[#PNotify.active + 1] = {
 		parts = parts,
-		totalW = totalW,
-		hasStartIcon = first and first.tex ~= nil or false,
-		hasEndIcon = last and last.tex ~= nil or false,
+		trimLeft = trimLeft,
+		bgW = totalW - trimLeft - trimRight + 2,
 		r = (r or 255) / 255,
 		g = (g or 255) / 255,
 		b = (b or 255) / 255,

@@ -3,14 +3,9 @@ function PUtils.findItemInContainer(container, targetID, targetFullType, exclude
 	if not container then return nil end
 
 	if targetID then
-		-- local item = container:getItemWithIDRecursiv(targetID)
 		local item = container:getItemWithID(targetID)
 		if item then
 			local item_id = item:getID()
-			-- if have_exclusion and not excludeIds[item_id] then
-			-- 	excludeIds[item_id] = true
-			-- 	return item
-			-- end
 			if have_exclusion then
 				if not excludeIds[item_id] then
 					excludeIds[item_id] = true
@@ -25,7 +20,6 @@ function PUtils.findItemInContainer(container, targetID, targetFullType, exclude
 	if not targetFullType then return nil end
 
 	local function findType(fullType)
-		-- local items = container:getAllTypeRecurse(fullType)
 		local items = container:getAllType(fullType)
 
 		for i = 0, items:size() - 1 do

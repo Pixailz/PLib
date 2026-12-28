@@ -7,7 +7,7 @@ function PActionQueue:hookAction(action, isBatched)
 	self:hookStop(action)
 end
 
-local DELAY_NEXT_ACTION = 5 -- frames (ou 3-5 frames pour la physique)
+local DELAY_NEXT_ACTION = 5
 
 local function delayFrames(player, frames, callback)
 	local delayAction = PDelayAction:new(player, frames, callback)

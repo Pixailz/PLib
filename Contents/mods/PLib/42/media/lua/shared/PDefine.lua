@@ -3,7 +3,7 @@ require "PColor"
 PDefine = PDefine or ISBaseObject:derive("PDefine")
 
 --[[ Metadata ]]--
-PDefine.Version = "1.0.0"
+PDefine.Version = getModInfoByID("PixLib"):getModVersion()
 PDefine.Debug = getDebug()
 
 --[[ Screen ]]--

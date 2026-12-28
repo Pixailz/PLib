@@ -5,6 +5,6 @@ description=Collection of useful functions for my mods
 poster=poster.png
 tags=Build 42
 loadBefore=MacroBuilder
-modversion=1.0.2
+modversion=1.0.3
 versionMin=42.23.0
 category=code

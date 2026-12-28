@@ -4,23 +4,27 @@ local definitions = {
 	Wait = {
 		valueKey = "Minutes",
 		titleKey = "UI_PLib_SpecialActionWait",
+		input = { "integer", 1, 525600 },
+		create = function(player, minutes)
+			return PWaitAction:new(player, minutes)
+		end,
 	},
 	Repeat = {
 		valueKey = "Count",
 		titleKey = "UI_PLib_SpecialActionRepeat",
+		input = { "integer", 1, 10000 },
 	},
 	PathFind = {
 		valueKey = "Location",
 		titleKey = "UI_PLib_SpecialActionPathFind",
+		input = { "location" },
+		create = function(player, location)
+			return PISPathFindAction:new(player, {
+				"LocationF", location.x, location.y, location.z
+			})
+		end,
 	}
 }
-
-local function isPositiveInteger(value)
-	return type(value) == "number"
-		and value > 0
-		and value < math.huge
-		and value % 1 == 0
-end
 
 function PSpecialAction:new(actionSubType, value)
 	local definition = definitions[actionSubType]
@@ -51,11 +55,22 @@ function PSpecialAction.pathFind(location)
 	return PSpecialAction:new("PathFind", location)
 end
 
-function PSpecialAction:isSupported()
+function PSpecialAction.getInput(actionSubType)
+	return unpack(definitions[actionSubType].input)
+end
+
+function PSpecialAction:getValue()
 	local definition = definitions[self.ActionSubType]
-	if not definition or not self.ActionArgsSerialized then return false end
-	return definition
-		and isPositiveInteger(self.ActionArgsSerialized[definition.valueKey])
+	if not definition or not self.ActionArgsSerialized then return nil end
+	local value = PGetInputWindow.check(
+		self.ActionArgsSerialized[definition.valueKey],
+		unpack(definition.input)
+	)
+	return value
+end
+
+function PSpecialAction:isSupported()
+	return self:getValue() ~= nil
 end
 
 function PSpecialAction:getSerialized()
@@ -85,24 +100,12 @@ function PSpecialAction.newFromSerialized(serialized)
 end
 
 function PSpecialAction:renew(player)
-	if not self:isSupported() then
+	local value = self:getValue()
+	if value == nil then
 		self.deserializeError = "Invalid special action arguments"
 		return nil
 	end
 
-	if self.ActionSubType == "Wait" then
-		return PWaitAction:new(
-			player,
-			self.ActionArgsSerialized.Minutes
-		)
-	elseif self.ActionSubType == "PathFind" then
-		return PISPathFindAction:new(
-			player,
-			self.ActionArgsSerialized.Location
-		)
-	end
-
-	return nil
+	local create = definitions[self.ActionSubType].create
+	return create and create(player, value)
 end
-
--- check

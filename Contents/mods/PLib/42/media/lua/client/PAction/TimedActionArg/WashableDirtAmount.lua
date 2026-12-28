@@ -1,7 +1,4 @@
 PTimedActionArg["WashableDirtAmount"] = {
-    -- serialize = function(self)
-	-- 	return self.ActionObject.dirtAmount
-	-- end,
 	serialize = nil,
     deserialize = function(self, player, serialized)
 		local item = self.Args[3]

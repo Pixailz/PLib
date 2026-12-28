@@ -4,10 +4,10 @@ local PSLB = PScrollingListBox
 
 function PSLB:new()
 	local o = ISScrollingListBox.new(self, 0, 0, 0, 0)
+	o.backgroundColor.a = 0
 	return o
 end
 
--- rewrite of the ISScrollingListBox:insertItem, adding the tooltip
 function PSLB:insertItem(index, name, data, tooltip)
 	local i = {}
 	i.text = name

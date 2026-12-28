@@ -14,6 +14,15 @@ local function formatRepeat(action)
 	), nil
 end
 
+local function formatSpecialPathFind(action)
+	return string.format("%s %d,%d,%d",
+		action.ActionName,
+		math.floor(action.ActionArgsSerialized.Location.x),
+		math.floor(action.ActionArgsSerialized.Location.y),
+		action.ActionArgsSerialized.Location.z
+	), nil
+end
+
 local function getContainerLabel(container)
 	if container.containerType == "container" then
 		return string.format("%s@%d,%d,%d,%d",
@@ -514,7 +523,6 @@ local function formatGrab(action)
 	local name = getText("UI_PLib_Grab",
 		action.ActionArgsSerialized.GrabItem.name
 	)
-	-- serialize the current selected inner inventory, destination of a grab item
 	local dest = getContainerLabel(PTimedActionF.serializeContainer(
 		getPlayerInventory(getPlayer():getPlayerNum()).inventory
 	))
@@ -1005,6 +1013,7 @@ local formatters = {
 	-- Macro special actions
 	Wait = formatWait,
 	Repeat = formatRepeat,
+	PathFind = formatSpecialPathFind,
 }
 
 function PActionDisplay.get(action)

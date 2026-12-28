@@ -25,6 +25,7 @@ function PActionQueue:stop()
 	self.running_setting = nil
 	-- clear potential batched action
 	ISTimedActionQueue.clear(self.player)
+	if self.batch == nil then return end
 	for _, action in ipairs(self.batch) do
 		action:forceStop()
 	end
@@ -90,7 +91,6 @@ function PActionQueue:start()
 		PLib.L:warn("Cannot start a macro with no actions")
 		PLib.N:warn(getText("UI_PLib_EmptyMacro"))
 		self:stop()
-		-- MB.setButtonStatus(MB.MainWindow.MacroActionPlayButton, "play")
 		return
 	end
 
@@ -226,4 +226,31 @@ function PActionQueue.deserializeAction(serialized)
 		return PAction.newFromSerialized(serialized)
 	end
 	return nil
+end
+
+local function checkSerialized(serialized)
+	local action = PActionQueue.deserializeAction(serialized)
+
+	if action.Kind ~= "Special" then
+		local first = action.First or action
+		if not PTimedActionId[first.ActionSubType].BaseObject
+			or type(first.ActionArgsSerialized) ~= "table" then
+			return false
+		end
+	end
+
+	if action.Kind == "Batched" then
+		local itemValues = action.PerItemArgs[action.First.ActionBatch[1]]
+		if type(action.CommonArgs) ~= "table"
+			or type(itemValues.ids) ~= "table" then
+			return false
+		end
+	end
+
+	return type(PActionDisplay.get(action)) == "string"
+end
+
+function PActionQueue.isValidSerialized(serialized)
+	local success, valid = pcall(checkSerialized, serialized)
+	return success and valid
 end

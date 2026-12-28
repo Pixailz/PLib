@@ -1,10 +1,3 @@
--- --[[
--- find the list of tailwaing colors in the web and format it like that
--- `return {`
--- `<tabulation><name> = "#<hex_color_value>",`
--- `}`
--- unique names, english only, make a file
--- ]]--
 return {
 	Black = "#000000",
     White = "#ffffff",
@@ -303,13 +296,13 @@ return {
     Pink50 = "#fdf2f8",
     Pink100 = "#fce7f3",
     Pink200 = "#fbcfe8",
-    Pink300 = "#f472b6",
-    Pink400 = "#ec4899",
-    Pink500 = "#db2777",
-    Pink600 = "#be185d",
-    Pink700 = "#9d174d",
-    Pink800 = "#831843",
-    Pink900 = "#500724",
+    Pink300 = "#f9a8d4",
+    Pink400 = "#f472b6",
+    Pink500 = "#ec4899",
+    Pink600 = "#db2777",
+    Pink700 = "#be185d",
+    Pink800 = "#9d174d",
+    Pink900 = "#831843",
     Pink950 = "#500724",
 
     Rose50 = "#fff1f2",

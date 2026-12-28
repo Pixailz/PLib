@@ -111,38 +111,147 @@ function PData.encode(value, indent)
 	return "return " .. encodeValue(value, 0, {}, indent)
 end
 
+local unescapes = {}
+for char, escaped in pairs(escapes) do
+	unescapes[escaped:sub(2)] = char
+end
+
+local decodeValue
+
+local function skipSpaces(source, pos)
+	local _, last = source:find("^%s*", pos)
+	return last + 1
+end
+
+local function expect(source, pos, char)
+	if not pos then return nil end
+	pos = skipSpaces(source, pos)
+	if source:sub(pos, pos) ~= char then
+		PLib.L:error("Expected '" .. char .. "' at character " .. pos)
+		return nil
+	end
+	return pos + 1
+end
+
+local function decodeString(source, pos)
+	local parts = {}
+
+	while true do
+		local _, last = source:find('^[^"\\]*', pos)
+		parts[#parts + 1] = source:sub(pos, last)
+		pos = last + 1
+
+		if source:sub(pos, pos) == '"' then
+			return table.concat(parts), pos + 1
+		end
+
+		local char = unescapes[source:sub(pos + 1, pos + 1)]
+		local code = source:sub(pos + 1, pos + 3)
+
+		if char then
+			parts[#parts + 1] = char
+			pos = pos + 2
+		elseif code:find("^%d%d%d$") and tonumber(code) < 256 then
+			parts[#parts + 1] = string.char(tonumber(code))
+			pos = pos + 4
+		else
+			PLib.L:error("Invalid string at character " .. pos)
+			return nil
+		end
+	end
+end
+
+local function decodeTable(source, pos)
+	local result = {}
+	local index = 1
+
+	while true do
+		pos = skipSpaces(source, pos)
+
+		if source:sub(pos, pos) == "}" then
+			return result, pos + 1
+		end
+
+		local key, value
+
+		if source:sub(pos, pos) == "[" then
+			key, pos = decodeValue(source, pos + 1)
+			if type(key) == "table" then
+				PLib.L:error("Invalid key at character " .. pos)
+				return nil
+			end
+			pos = expect(source, expect(source, pos, "]"), "=")
+		else
+			key = index
+			index = index + 1
+		end
+
+		value, pos = decodeValue(source, pos)
+		if not pos then return nil end
+		result[key] = value
+
+		pos = skipSpaces(source, pos)
+		if source:sub(pos, pos) ~= "}" then
+			pos = expect(source, pos, ",")
+			if not pos then return nil end
+		end
+	end
+end
+
+decodeValue = function(source, pos)
+	if not pos then return nil end
+	pos = skipSpaces(source, pos)
+	local char = source:sub(pos, pos)
+
+	if char == '"' then
+		return decodeString(source, pos + 1)
+	elseif char == "{" then
+		return decodeTable(source, pos + 1)
+	end
+
+	local _, last = source:find("^[%w%.%+%-]*", pos)
+	local word = source:sub(pos, last)
+
+	if word == "true" then
+		return true, last + 1
+	elseif word == "false" then
+		return false, last + 1
+	end
+
+	local number = word:find("^%-?%d") and tonumber(word)
+	if not number or math.abs(number) == math.huge then
+		PLib.L:error("Invalid value at character " .. pos)
+		return nil
+	end
+
+	return number, last + 1
+end
+
 function PData.decode(source)
-    if type(source) ~= "string" then
-        error("Expected a string")
-    end
+	if type(source) ~= "string" then
+		PLib.L:error("Expected a string")
+		return nil
+	end
 
-    if source:byte(1) == 27 then
-        error("Lua bytecode is not supported")
-    end
+	local _, last = source:find("^%s*return%s")
+	if not last then
+		PLib.L:error("Data must start with return")
+		return nil
+	end
 
-    if type(loadstring) ~= "function" then
-        error("loadstring is unavailable")
-    end
+	local result, pos = decodeValue(source, last + 1)
+	if not pos then return nil end
+	pos = skipSpaces(source, pos)
 
-    local chunk, err = loadstring(source)
-    if not chunk then
-        error(err)
-    end
+	if pos <= #source then
+		PLib.L:error("Unexpected text at character " .. pos)
+		return nil
+	end
 
-    if type(setfenv) ~= "function" then
-        error("setfenv is unavailable")
-    end
+	if type(result) ~= "table" then
+		PLib.L:error("Decoded data must be a table")
+		return nil
+	end
 
-    setfenv(chunk, {})
-
-    local success, result = pcall(chunk)
-    if not success then
-        error(result)
-    end
-
-    if type(result) ~= "table" then
-        error("Decoded data must be a table")
-    end
-
-    return result
+	return result
 end
